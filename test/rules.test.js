@@ -37,8 +37,23 @@ test("other country is used when no same country match waits", () => {
   assert.equal(match.id, "1");
 });
 
-test("same gender never matches", () => {
+test("same gender waits during opposite gender check", () => {
   const waiting = [{ id: "1", gender: "male", country: "Bangladesh" }];
   const match = pickMatch(waiting, { id: "9", gender: "male", country: "Bangladesh" });
   assert.equal(match, null);
+});
+
+test("same gender matches after opposite gender check fails", () => {
+  const waiting = [{ id: "1", gender: "male", country: "Bangladesh" }];
+  const match = pickMatch(waiting, { id: "9", gender: "male", country: "Bangladesh" }, true);
+  assert.equal(match.id, "1");
+});
+
+test("opposite gender still wins in fallback check", () => {
+  const waiting = [
+    { id: "1", gender: "male", country: "Bangladesh" },
+    { id: "2", gender: "female", country: "India" },
+  ];
+  const match = pickMatch(waiting, { id: "9", gender: "male", country: "Bangladesh" }, true);
+  assert.equal(match.id, "2");
 });
