@@ -53,7 +53,6 @@ export class Matchmaker {
     if (data.type === "active") return this.relayActive(person, Boolean(data.active));
     if (data.type === "skip") return this.skip(person);
     if (data.type === "report") return this.report(person);
-    if (data.type === "game") return this.relayGame(person, data.game);
   }
 
   join(person, data) {
@@ -73,18 +72,35 @@ export class Matchmaker {
   queue(person) {
     this.removeWaiting(person.id);
     person.partnerId = null;
+    person.queuedAt = Date.now();
     const eligible = this.waiting.filter((item) => !person.blocked.has(item.id) && !item.blocked.has(person.id));
     const match = pickMatch(eligible, person);
     if (!match) {
       this.waiting.push(person);
       send(person.socket, { type: "waiting" });
+      setTimeout(() => this.fallbackMatch(person), 800);
       return;
     }
     this.removeWaiting(match.id);
     person.partnerId = match.id;
     match.partnerId = person.id;
-    send(person.socket, { type: "matched", strangerCountry: match.country });
-    send(match.socket, { type: "matched", strangerCountry: person.country });
+    send(person.socket, { type: "matched", strangerCountry: match.country, strangerGender: match.gender });
+    send(match.socket, { type: "matched", strangerCountry: person.country, strangerGender: person.gender });
+  }
+
+  fallbackMatch(person) {
+    if (person.partnerId || !this.waiting.includes(person)) return;
+    const eligible = this.waiting.filter(
+      (item) => item.id !== person.id && !person.blocked.has(item.id) && !item.blocked.has(person.id),
+    );
+    const match = pickMatch(eligible, person, true);
+    if (!match) return;
+    this.removeWaiting(person.id);
+    this.removeWaiting(match.id);
+    person.partnerId = match.id;
+    match.partnerId = person.id;
+    send(person.socket, { type: "matched", strangerCountry: match.country, strangerGender: match.gender });
+    send(match.socket, { type: "matched", strangerCountry: person.country, strangerGender: person.gender });
   }
 
   relay(person, text) {
@@ -126,14 +142,6 @@ export class Matchmaker {
       this.queue(partner);
     }
     this.queue(person);
-  }
-
-  relayGame(person, game) {
-    const partner = this.people.get(person.partnerId);
-    if (!partner || !game || typeof game !== "object") return;
-    const allowed = ["rps", "wyr_new", "wyr_vote", "ttt_start", "ttt_move"];
-    if (!allowed.includes(game.kind)) return;
-    send(partner.socket, { type: "game", game });
   }
 
   report(person) {
@@ -178,6 +186,10 @@ export class Matchmaker {
 
 export default {
   async fetch(request, env) {
+    const host = new URL(request.url).hostname;
+    if (host === "meet.nemonit.com") {
+      return Response.redirect("https://2stranger.meet.nemonit.com/", 301);
+    }
     const url = new URL(request.url);
     if (url.pathname === "/ws") {
       const id = env.MATCHMAKER.idFromName("global");

@@ -19,12 +19,19 @@ export function cleanMessage(text) {
   return { ok: true, value };
 }
 
-export function pickMatch(waiting, person) {
+export function pickMatch(waiting, person, allowSameGender = false) {
   const wanted = oppositeGender(person.gender);
   if (!wanted) return null;
   const sameCountry = waiting.find(
     (item) => item.gender === wanted && item.country === person.country && item.id !== person.id,
   );
   if (sameCountry) return sameCountry;
-  return waiting.find((item) => item.gender === wanted && item.id !== person.id) || null;
+  const opposite = waiting.find((item) => item.gender === wanted && item.id !== person.id);
+  if (opposite) return opposite;
+  if (!allowSameGender) return null;
+  const sameCountryAny = waiting.find(
+    (item) => item.country === person.country && item.id !== person.id,
+  );
+  if (sameCountryAny) return sameCountryAny;
+  return waiting.find((item) => item.id !== person.id) || null;
 }
