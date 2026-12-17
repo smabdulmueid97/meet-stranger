@@ -191,6 +191,10 @@ export default {
       return Response.redirect("https://2stranger.meet.nemonit.com/", 301);
     }
     const url = new URL(request.url);
+    if (url.pathname === "/geo") {
+      const code = request.cf && request.cf.country ? request.cf.country : "";
+      return Response.json({ countryCode: code }, { headers: { "cache-control": "no-store" } });
+    }
     if (url.pathname === "/ws") {
       const id = env.MATCHMAKER.idFromName("global");
       return env.MATCHMAKER.get(id).fetch(request);
