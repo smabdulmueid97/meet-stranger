@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Meet Stranger</title>
 <meta name="description" content="Anonymous text chat with a stranger. No account. No saved chat.">
 <link rel="stylesheet" href="/style.css">
@@ -24,7 +24,7 @@
       </select>
     </label>
     <select id="country" required hidden aria-hidden="true" tabindex="-1"></select>
-    <p class="muted">Country is detected automatically from your IP.</p>
+    <p id="ownCountry" class="muted">Detecting your country from IP.</p>
     <label class="check">
       <input id="adult" type="checkbox">
       <span>I am 18 or older</span>

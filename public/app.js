@@ -6,6 +6,7 @@ let socket = null;
 let matched = false;
 let typingTimer = null;
 let pendingSeen = false;
+let ownCountryName = "";
 
 const fallbackCountries = ["Bangladesh", "India", "Pakistan", "Nepal", "Sri Lanka", "Malaysia", "Indonesia", "Philippines", "Thailand", "Vietnam", "Singapore", "United States", "United Kingdom", "Canada", "Australia", "New Zealand", "Germany", "France", "Italy", "Spain", "Netherlands", "United Arab Emirates", "Saudi Arabia", "Qatar", "Kuwait", "Oman", "Bahrain", "Turkey", "Egypt", "Nigeria", "Kenya", "South Africa", "Brazil", "Mexico", "Japan", "South Korea", "China"];
 
@@ -45,12 +46,54 @@ function markReceipt(text) {
   messages.appendChild(item);
   messages.scrollTop = messages.scrollHeight;
 }
-function addMessage(text, kind) {
+const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
+function setReaction(messageId, emoji) {
+  const item = messages.querySelector('[data-message-id="' + CSS.escape(messageId) + '"]');
+  if (!item) return;
+  let badge = item.querySelector(".reaction");
+  if (!badge) {
+    badge = document.createElement("span");
+    badge.className = "reaction";
+    item.appendChild(badge);
+  }
+  badge.textContent = emoji;
+  item.classList.add("has-reaction");
+}
+function showReactionPicker(item) {
+  document.querySelectorAll(".reaction-picker").forEach((el) => el.remove());
+  const picker = document.createElement("div");
+  picker.className = "reaction-picker";
+  for (const emoji of REACTIONS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = emoji;
+    button.addEventListener("click", () => {
+      setReaction(item.dataset.messageId, emoji);
+      send({ type: "reaction", messageId: item.dataset.messageId, emoji });
+      picker.remove();
+    });
+    picker.appendChild(button);
+  }
+  document.body.appendChild(picker);
+  const rect = item.getBoundingClientRect();
+  picker.style.left = Math.max(8, Math.min(rect.left, innerWidth - picker.offsetWidth - 8)) + "px";
+  picker.style.top = Math.max(8, rect.top - picker.offsetHeight - 8) + "px";
+  setTimeout(() => document.addEventListener("click", () => picker.remove(), { once: true }), 0);
+}
+function addMessage(text, kind, id) {
   const item = document.createElement("div");
   item.className = "msg " + kind;
   item.textContent = text;
+  if (id && kind !== "system") {
+    item.dataset.messageId = id;
+    let pressTimer = null;
+    item.addEventListener("click", () => showReactionPicker(item));
+    item.addEventListener("touchstart", () => { pressTimer = setTimeout(() => showReactionPicker(item), 450); }, { passive: true });
+    item.addEventListener("touchend", () => clearTimeout(pressTimer));
+  }
   messages.appendChild(item);
   messages.scrollTop = messages.scrollHeight;
+  return item;
 }
 
 function hasLink(text) {
@@ -87,6 +130,9 @@ async function guessCountryFromIp() {
     if (name) {
       $("country").value = name;
       saveCurrentProfile();
+      ownCountryName = name;
+      const own = $("ownCountry");
+      if (own) own.textContent = flagFor(name) + " You are from " + name + " according to your IP.";
     }
   } catch {}
 }
@@ -126,6 +172,7 @@ function onServer(data) {
     $("strangerTitle").textContent = "Finding a stranger";
     $("strangerMeta").textContent = "Waiting for opposite gender";
     setActive("Searching", true);
+    if (ownCountryName) addMessage(flagFor(ownCountryName) + " You are from " + ownCountryName + " according to your IP.", "system");
     addMessage("Waiting for a stranger.", "system");
   }
   if (data.type === "matched") {
@@ -138,11 +185,12 @@ function onServer(data) {
     send({ type: "active", active: !document.hidden });
     $("text").focus();
   }
+  if (data.type === "reaction") setReaction(data.messageId, data.emoji);
   if (data.type === "delivered") markReceipt("Delivered");
   if (data.type === "seen") markReceipt("Seen");
   if (data.type === "active") setActive(data.active ? "Active now" : "Away", !data.active);
   if (data.type === "online") $("onlineCount").textContent = Number(data.count || 0).toLocaleString("en-GB");
-  if (data.type === "message") { addMessage(data.text, "theirs"); if (!document.hidden) send({ type: "seen" }); else pendingSeen = true; }
+  if (data.type === "message") { addMessage(data.text, "theirs", data.id); if (!document.hidden) send({ type: "seen" }); else pendingSeen = true; }
   if (data.type === "typing") $("typing").textContent = data.typing ? "● ● ●  Stranger is typing" : ""; if(data.typing) $("strangerTitle").textContent = "Stranger is typing..."; else if(matched) $("strangerTitle").textContent = "Chatting with a stranger";
   if (data.type === "stranger_left") {
     matched = false;
@@ -155,7 +203,21 @@ function onServer(data) {
 }
 
 $("start").addEventListener("click", start);
+let nextConfirmTimer = null;
 $("skip").addEventListener("click", () => {
+  const button = $("skip");
+  if (button.dataset.confirm !== "1") {
+    button.dataset.confirm = "1";
+    button.textContent = "Confirm?";
+    nextConfirmTimer = setTimeout(() => {
+      button.dataset.confirm = "";
+      button.textContent = "Next";
+    }, 3000);
+    return;
+  }
+  clearTimeout(nextConfirmTimer);
+  button.dataset.confirm = "";
+  button.textContent = "Next";
   messages.innerHTML = "";
   $("chatError").textContent = "";
   send({ type: "skip" });
@@ -177,8 +239,9 @@ $("composer").addEventListener("submit", (event) => {
     return;
   }
   $("chatError").textContent = "";
-  addMessage(text, "mine");
-  send({ type: "message", text });
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  addMessage(text, "mine", id);
+  send({ type: "message", text, id });
   send({ type: "typing", typing: false });
   $("text").value = "";
 });
@@ -213,3 +276,16 @@ for (const id of ["gender", "country", "adult"]) {
 }
 if (loadProfile()) start();
 else guessCountryFromIp();
+
+function fitViewport() {
+  const height = window.visualViewport ? window.visualViewport.height : innerHeight;
+  document.documentElement.style.setProperty("--app-height", height + "px");
+  messages.scrollTop = messages.scrollHeight;
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", fitViewport);
+  window.visualViewport.addEventListener("scroll", fitViewport);
+}
+addEventListener("resize", fitViewport);
+$("text").addEventListener("focus", () => setTimeout(fitViewport, 80));
+fitViewport();
