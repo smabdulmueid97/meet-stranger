@@ -48,6 +48,8 @@ export class Matchmaker {
     if (!person.joined) return;
     if (data.type === "message") return this.relay(person, data.text);
     if (data.type === "typing") return this.relayTyping(person, Boolean(data.typing));
+    if (data.type === "seen") return this.relaySeen(person);
+    if (data.type === "active") return this.relayActive(person, Boolean(data.active));
     if (data.type === "skip") return this.skip(person);
     if (data.type === "report") return this.report(person);
   }
@@ -62,6 +64,7 @@ export class Matchmaker {
     person.gender = gender;
     person.country = country;
     person.joined = true;
+    this.broadcastOnline();
     this.queue(person);
   }
 
@@ -93,11 +96,22 @@ export class Matchmaker {
       return;
     }
     send(partner.socket, { type: "message", text: clean.value });
+    send(person.socket, { type: "delivered" });
   }
 
   relayTyping(person, typing) {
     const partner = this.people.get(person.partnerId);
     if (partner) send(partner.socket, { type: "typing", typing });
+  }
+
+  relaySeen(person) {
+    const partner = this.people.get(person.partnerId);
+    if (partner) send(partner.socket, { type: "seen" });
+  }
+
+  relayActive(person, active) {
+    const partner = this.people.get(person.partnerId);
+    if (partner) send(partner.socket, { type: "active", active });
   }
 
   skip(person) {
@@ -127,10 +141,18 @@ export class Matchmaker {
     this.removeWaiting(person.id);
     const partner = this.people.get(person.partnerId);
     this.people.delete(person.id);
+    this.broadcastOnline();
     if (partner && notify) {
       partner.partnerId = null;
       send(partner.socket, { type: "stranger_left" });
       this.queue(partner);
+    }
+  }
+
+  broadcastOnline() {
+    const count = [...this.people.values()].filter((item) => item.joined).length;
+    for (const item of this.people.values()) {
+      if (item.joined) send(item.socket, { type: "online", count });
     }
   }
 
