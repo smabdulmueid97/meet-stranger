@@ -19,7 +19,8 @@ There is no account, no photo upload and no video.
 Messages live only in browser memory and server memory during the chat.
 Refresh clears the chat, and the server writes no chat history to storage.
 Gender and country are self declared, so the app cannot prove either one.
-Report ends the current chat and starts a new search, but it stores no report record.
+Report ends the current chat, blocks a rematch in the same session, and stores no report record.
+Games inside chat are rock paper scissors, would you rather and tic tac toe.
 
 ## Run locally
 
