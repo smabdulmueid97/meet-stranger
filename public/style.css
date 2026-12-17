@@ -47,3 +47,9 @@ button{font:inherit;font-weight:750;cursor:pointer;border:0}
 .send{width:52px;height:52px;flex:0 0 52px;border-radius:50%;background:var(--pink);color:#fff;font-size:21px}
 .send:hover{background:var(--pink-dark)}
 @media(max-width:560px){.shell{padding:8px}.chat{height:calc(100dvh - 16px)}.setup{padding:22px;margin:2vh auto}.who strong{font-size:17px}.next{padding:13px 17px}.msg{max-width:90%}.ghost{padding:6px 2px}}
+.seen{align-self:flex-end;color:var(--pink);font-size:13px;margin-top:-4px;padding-right:4px}
+.live{background:var(--pink);color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800;letter-spacing:.06em}
+.active{color:#35d07f;font-size:14px;font-weight:650}
+.active::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#35d07f;margin-right:6px}
+.active.away{color:var(--muted)}
+.active.away::before{background:#777}

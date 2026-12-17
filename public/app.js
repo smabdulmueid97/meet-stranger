@@ -5,6 +5,7 @@ const messages = $("messages");
 let socket = null;
 let matched = false;
 let typingTimer = null;
+let pendingSeen = false;
 
 const fallbackCountries = ["Bangladesh", "India", "Pakistan", "Nepal", "Sri Lanka", "Malaysia", "Indonesia", "Philippines", "Thailand", "Vietnam", "Singapore", "United States", "United Kingdom", "Canada", "Australia", "New Zealand", "Germany", "France", "Italy", "Spain", "Netherlands", "United Arab Emirates", "Saudi Arabia", "Qatar", "Kuwait", "Oman", "Bahrain", "Turkey", "Egypt", "Nigeria", "Kenya", "South Africa", "Brazil", "Mexico", "Japan", "South Korea", "China"];
 
@@ -30,6 +31,19 @@ function fillCountries() {
 const FLAGS = {"Bangladesh":"🇧🇩","India":"🇮🇳","Pakistan":"🇵🇰","Nepal":"🇳🇵","Sri Lanka":"🇱🇰","Malaysia":"🇲🇾","Indonesia":"🇮🇩","Philippines":"🇵🇭","Thailand":"🇹🇭","Vietnam":"🇻🇳","Singapore":"🇸🇬","United States":"🇺🇸","United Kingdom":"🇬🇧","Canada":"🇨🇦","Australia":"🇦🇺","New Zealand":"🇳🇿","Germany":"🇩🇪","France":"🇫🇷","Italy":"🇮🇹","Spain":"🇪🇸","Netherlands":"🇳🇱","United Arab Emirates":"🇦🇪","Saudi Arabia":"🇸🇦","Qatar":"🇶🇦","Kuwait":"🇰🇼","Oman":"🇴🇲","Bahrain":"🇧🇭","Turkey":"🇹🇷","Türkiye":"🇹🇷","Egypt":"🇪🇬","Nigeria":"🇳🇬","Kenya":"🇰🇪","South Africa":"🇿🇦","Brazil":"🇧🇷","Mexico":"🇲🇽","Japan":"🇯🇵","South Korea":"🇰🇷","China":"🇨🇳"};
 function flagFor(country){return FLAGS[country] || "🌍";}
 
+function setActive(text, away) {
+  const el = $("activeState");
+  el.textContent = text;
+  el.classList.toggle("away", Boolean(away));
+}
+function markReceipt(text) {
+  document.querySelectorAll(".seen").forEach((item) => item.remove());
+  const item = document.createElement("div");
+  item.className = "seen";
+  item.textContent = text;
+  messages.appendChild(item);
+  messages.scrollTop = messages.scrollHeight;
+}
 function addMessage(text, kind) {
   const item = document.createElement("div");
   item.className = "msg " + kind;
@@ -78,23 +92,30 @@ function onServer(data) {
     matched = false;
     $("strangerTitle").textContent = "Finding a stranger";
     $("strangerMeta").textContent = "Waiting for opposite gender";
+    setActive("Searching", true);
     addMessage("Waiting for a stranger.", "system");
   }
   if (data.type === "matched") {
     matched = true;
-    $("strangerTitle").textContent = "Stranger connected";
+    $("strangerTitle").textContent = "Chatting with a stranger";
     $("strangerMeta").textContent = flagFor(data.strangerCountry) + " From " + data.strangerCountry;
     messages.innerHTML = "";
     addMessage("Connected to a stranger " + flagFor(data.strangerCountry), "system");
+    setActive("Active now", false);
+    send({ type: "active", active: !document.hidden });
     $("text").focus();
   }
+  if (data.type === "delivered") markReceipt("Delivered");
+  if (data.type === "seen") markReceipt("Seen");
+  if (data.type === "active") setActive(data.active ? "Active now" : "Away", !data.active);
   if (data.type === "online") $("onlineCount").textContent = Number(data.count || 0).toLocaleString("en-GB");
-  if (data.type === "message") addMessage(data.text, "theirs");
-  if (data.type === "typing") $("typing").textContent = data.typing ? "● ● ●  Stranger is typing" : ""; if(data.typing) $("strangerTitle").textContent = "Stranger is typing..."; else if(matched) $("strangerTitle").textContent = "Stranger connected";
+  if (data.type === "message") { addMessage(data.text, "theirs"); if (!document.hidden) send({ type: "seen" }); else pendingSeen = true; }
+  if (data.type === "typing") $("typing").textContent = data.typing ? "● ● ●  Stranger is typing" : ""; if(data.typing) $("strangerTitle").textContent = "Stranger is typing..."; else if(matched) $("strangerTitle").textContent = "Chatting with a stranger";
   if (data.type === "stranger_left") {
     matched = false;
     $("typing").textContent = "";
     addMessage("Stranger left. Finding a new stranger.", "system");
+    setActive("Searching", true);
   }
   if (data.type === "reported") addMessage("Reported. Finding a new stranger.", "system");
   if (data.type === "blocked" || data.type === "error") $("chatError").textContent = data.message;
@@ -134,4 +155,12 @@ $("text").addEventListener("input", () => {
   typingTimer = setTimeout(() => send({ type: "typing", typing: false }), 900);
 });
 
+document.addEventListener("visibilitychange", () => {
+  send({ type: "active", active: !document.hidden });
+  if (!document.hidden && pendingSeen) {
+    pendingSeen = false;
+    send({ type: "seen" });
+  }
+});
+setInterval(() => send({ type: "active", active: !document.hidden }), 15000);
 fillCountries();
