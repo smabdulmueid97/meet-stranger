@@ -12,9 +12,9 @@
   <section id="setup" class="setup">
     <div class="logo" aria-hidden="true"><span></span><span></span></div>
     <h1>Meet Stranger</h1>
-    <p class="muted">Text chat only. Refresh clears everything.</p>
+    <p class="muted">Text chat only. Refresh clears the chat. Gender and country stay saved in this browser.</p>
     <h2>Before you start</h2>
-    <p class="muted">Add 2 things. Your gender and your country. You auto match with the opposite gender.</p>
+    <p class="muted">Add 2 things. Your gender and your country. First check is opposite gender. If none is found in under 1 second, match opens to anyone active waiting.</p>
     <label>
       Your gender
       <select id="gender" required>
@@ -36,7 +36,7 @@
     <ul class="rules">
       <li>No links. Link messages are blocked.</li>
       <li>No account. No photo. No video. Chat only.</li>
-      <li>Nothing is saved after refresh.</li>
+      <li>Chat is not saved. Gender, country and 18 plus stay in this browser until history or cookies are cleared.</li>
       <li>Gender and country are self declared.</li>
     </ul>
   </section>
@@ -53,38 +53,23 @@
           <span id="activeState" class="active">Waiting</span>
         </div>
       </div>
+      <button id="changeProfile" class="ghost" type="button" title="Change gender or country">Change</button>
       <button id="report" class="ghost" type="button" title="Report and leave">Report</button>
     </header>
     <div id="messages" class="messages"></div>
-    <div id="games" class="games hidden">
-      <div class="gamehead"><strong>Play together</strong><button id="closeGames" type="button">Close</button></div>
-      <p class="muted">Rock paper scissors</p>
-      <div class="row"><button data-rps="rock" type="button">Rock</button><button data-rps="paper" type="button">Paper</button><button data-rps="scissors" type="button">Scissors</button></div>
-      <p id="gameResult" class="gameresult"></p>
-      <p class="muted">Would you rather</p>
-      <p id="wyrText">Press New question. Both of you vote.</p>
-      <div class="row"><button id="wyrNew" type="button">New question</button><button id="wyrA" type="button">A</button><button id="wyrB" type="button">B</button></div>
-      <p id="wyrResult" class="gameresult"></p>
-      <p class="muted">Tic tac toe. You are X when you start the board.</p>
-      <div class="row"><button id="tttStart" type="button">Start board</button></div>
-      <div id="ttt" class="ttt"></div>
-      <p id="tttResult" class="gameresult"></p>
-    </div>
     <p id="typing" class="typing"></p>
     <form id="composer">
       <button id="skip" class="next" type="button">Next</button>
-      <button id="gamesBtn" class="gamesbtn" type="button">Games</button>
       <input id="text" autocomplete="off" maxlength="500" placeholder="Type a message">
       <button class="send" type="submit" aria-label="Send">&#10148;</button>
     </form>
     <p id="chatError" class="error" role="alert"></p>
   </section>
-  <section class="faq">
+  <section id="faq" class="faq">
     <h2>Questions</h2>
     <h3>Do I need an account?</h3><p>No. Add gender and country, confirm 18 plus, then start.</p>
-    <h3>Are chats saved?</h3><p>No. Messages pass through memory only. Refresh clears the chat.</p>
+    <h3>Are chats saved?</h3><p>No. Messages pass through memory only. Refresh clears the chat. Gender, country and 18 plus stay saved in this browser until history or cookies are cleared.</p>
     <h3>What if someone is rude?</h3><p>Press Next, or Report. A reported person will not match you again in this session.</p>
-    <h3>What games are inside?</h3><p>Rock paper scissors, would you rather and tic tac toe, inside the chat.</p>
   </section>
 </main>
 <script src="/app.js"></script>
