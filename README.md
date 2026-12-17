@@ -2,11 +2,13 @@
 
 Anonymous text chat with 1 stranger at a time.
 
+Live app: https://2stranger.meet.nemonit.com
+
 ## How it works
 
 1. Add your gender and your country before you start.
 2. Confirm you are 18 or older.
-3. The app auto matches you with the opposite gender.
+3. First check is opposite gender, same country first. If none is found in under 1 second, match opens to anyone active waiting.
 4. A waiting person from your country gets matched first.
 5. Press Skip any time to find a new stranger.
 
@@ -20,7 +22,6 @@ Messages live only in browser memory and server memory during the chat.
 Refresh clears the chat, and the server writes no chat history to storage.
 Gender and country are self declared, so the app cannot prove either one.
 Report ends the current chat, blocks a rematch in the same session, and stores no report record.
-Games inside chat are rock paper scissors, would you rather and tic tac toe.
 
 ## Run locally
 
@@ -48,7 +49,7 @@ No database is used, and no chat table exists to leak later.
 `public` holds the page, style and browser code.
 `src/worker.js` holds WebSocket matching and message relay.
 `src/rules.js` holds gender matching and link blocking.
-`test/rules.test.js` holds 6 tests for matching and link rules.
+`test/rules.test.js` holds 8 tests for matching and link rules.
 
 ## Limits
 
