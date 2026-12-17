@@ -68,19 +68,35 @@ function saveProfile(gender, country, adult) {
 function loadProfile() {
   try {
     const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
-    if (!saved || !saved.gender || !saved.country || saved.adult !== true) return false;
-    $("gender").value = saved.gender;
-    $("country").value = saved.country;
-    $("adult").checked = true;
-    return $("gender").value === saved.gender && $("country").value === saved.country;
+    if (!saved) return false;
+    if (saved.gender) $("gender").value = saved.gender;
+    if (saved.country) $("country").value = saved.country;
+    if (saved.adult === true) $("adult").checked = true;
+    return Boolean($("gender").value && $("adult").checked);
   } catch { return false; }
 }
-function start() {
+function saveCurrentProfile() {
+  saveProfile($("gender").value, $("country").value, $("adult").checked);
+}
+async function guessCountryFromIp() {
+  try {
+    const response = await fetch("/geo", { cache: "no-store" });
+    const data = await response.json();
+    if (!data.countryCode) return;
+    const name = new Intl.DisplayNames(["en"], { type: "region" }).of(data.countryCode);
+    if (name) {
+      $("country").value = name;
+      saveCurrentProfile();
+    }
+  } catch {}
+}
+async function start() {
+  await guessCountryFromIp();
   const gender = $("gender").value;
   const country = $("country").value;
   const adult = $("adult").checked;
   if (!gender || !country || !adult) {
-    $("setupError").textContent = "Add gender, country and confirm 18 plus.";
+    $("setupError").textContent = "Add gender and confirm 18 plus. Country is automatic.";
     return;
   }
   $("setupError").textContent = "";
@@ -192,4 +208,8 @@ $("changeProfile").addEventListener("click", () => {
   setup.classList.remove("hidden");
   $("faq").classList.remove("hidden");
 });
+for (const id of ["gender", "country", "adult"]) {
+  $(id).addEventListener("change", saveCurrentProfile);
+}
 if (loadProfile()) start();
+else guessCountryFromIp();
