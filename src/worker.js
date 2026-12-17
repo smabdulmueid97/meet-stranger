@@ -47,7 +47,8 @@ export class Matchmaker {
     }
     if (data.type === "join") return this.join(person, data);
     if (!person.joined) return;
-    if (data.type === "message") return this.relay(person, data.text);
+    if (data.type === "message") return this.relay(person, data.text, data.id);
+    if (data.type === "reaction") return this.relayReaction(person, data);
     if (data.type === "typing") return this.relayTyping(person, Boolean(data.typing));
     if (data.type === "seen") return this.relaySeen(person);
     if (data.type === "active") return this.relayActive(person, Boolean(data.active));
@@ -103,7 +104,7 @@ export class Matchmaker {
     send(match.socket, { type: "matched", strangerCountry: person.country, strangerGender: person.gender });
   }
 
-  relay(person, text) {
+  relay(person, text, id) {
     const partner = this.people.get(person.partnerId);
     if (!partner) {
       send(person.socket, { type: "error", message: "No stranger connected yet." });
@@ -114,8 +115,15 @@ export class Matchmaker {
       send(person.socket, { type: "blocked", message: "Links are not allowed here." });
       return;
     }
-    send(partner.socket, { type: "message", text: clean.value });
+    send(partner.socket, { type: "message", text: clean.value, id: String(id || "").slice(0, 80) });
     send(person.socket, { type: "delivered" });
+  }
+
+  relayReaction(person, data) {
+    const partner = this.people.get(person.partnerId);
+    const allowed = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
+    if (!partner || !allowed.includes(data.emoji)) return;
+    send(partner.socket, { type: "reaction", messageId: String(data.messageId || "").slice(0, 80), emoji: data.emoji });
   }
 
   relayTyping(person, typing) {
