@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meet Stranger</title>
+<meta name="description" content="Anonymous text chat with a stranger. No account. No saved chat.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div>
+      <h1>Meet Stranger</h1>
+      <p>Text chat only. Refresh clears everything.</p>
+    </div>
+    <span id="status" class="status">Not started</span>
+  </header>
+
+  <section id="setup" class="panel">
+    <h2>Before you start</h2>
+    <p class="muted">Add 2 things. Your gender and your country. You auto match with the opposite gender.</p>
+    <label>
+      Your gender
+      <select id="gender" required>
+        <option value="">Select gender</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+      </select>
+    </label>
+    <label>
+      Your country
+      <select id="country" required></select>
+    </label>
+    <label class="check">
+      <input id="adult" type="checkbox">
+      <span>I am 18 or older</span>
+    </label>
+    <button id="start" class="primary" type="button">Start chat</button>
+    <p id="setupError" class="error" role="alert"></p>
+    <ul class="rules">
+      <li>No links. Link messages are blocked.</li>
+      <li>No account. No photo. No video. Chat only.</li>
+      <li>Nothing is saved after refresh.</li>
+      <li>Gender and country are self declared.</li>
+    </ul>
+  </section>
+
+  <section id="chat" class="panel hidden" aria-live="polite">
+    <div class="chatbar">
+      <div>
+        <strong id="strangerTitle">Finding a stranger</strong>
+        <p id="strangerMeta" class="muted">Please wait.</p>
+      </div>
+      <div class="actions">
+        <button id="report" type="button">Report</button>
+        <button id="skip" class="primary" type="button">Skip</button>
+      </div>
+    </div>
+    <div id="messages" class="messages"></div>
+    <p id="typing" class="typing"></p>
+    <form id="composer">
+      <input id="text" autocomplete="off" maxlength="500" placeholder="Type a message. Links are blocked.">
+      <button class="primary" type="submit">Send</button>
+    </form>
+    <p id="chatError" class="error" role="alert"></p>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

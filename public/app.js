@@ -1,0 +1,143 @@
+const $ = (id) => document.getElementById(id);
+const setup = $("setup");
+const chat = $("chat");
+const messages = $("messages");
+const statusEl = $("status");
+let socket = null;
+let matched = false;
+let typingTimer = null;
+
+const fallbackCountries = ["Bangladesh", "India", "Pakistan", "Nepal", "Sri Lanka", "Malaysia", "Indonesia", "Philippines", "Thailand", "Vietnam", "Singapore", "United States", "United Kingdom", "Canada", "Australia", "New Zealand", "Germany", "France", "Italy", "Spain", "Netherlands", "United Arab Emirates", "Saudi Arabia", "Qatar", "Kuwait", "Oman", "Bahrain", "Turkey", "Egypt", "Nigeria", "Kenya", "South Africa", "Brazil", "Mexico", "Japan", "South Korea", "China"];
+
+function fillCountries() {
+  const select = $("country");
+  select.innerHTML = '<option value="">Select country</option>';
+  let names = fallbackCountries;
+  try {
+    const codes = Intl.supportedValuesOf("region");
+    const display = new Intl.DisplayNames(["en"], { type: "region" });
+    names = codes.map((code) => display.of(code)).filter(Boolean).sort();
+  } catch {
+    // Older browser. Use the short list above.
+  }
+  for (const name of names) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  }
+}
+
+function setStatus(text) {
+  statusEl.textContent = text;
+}
+
+function addMessage(text, kind) {
+  const item = document.createElement("div");
+  item.className = "msg " + kind;
+  item.textContent = text;
+  messages.appendChild(item);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function hasLink(text) {
+  return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|me|app|dev|xyz|info|site|online|link|gg|tv|bd|in|pk|uk|us)\b|\b\S+@\S+\.\S+\b)/i.test(text);
+}
+
+function send(data) {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data));
+}
+
+function start() {
+  const gender = $("gender").value;
+  const country = $("country").value;
+  const adult = $("adult").checked;
+  if (!gender || !country || !adult) {
+    $("setupError").textContent = "Add gender, country and confirm 18 plus.";
+    return;
+  }
+  $("setupError").textContent = "";
+  setup.classList.add("hidden");
+  chat.classList.remove("hidden");
+  setStatus("Connecting");
+  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  socket = new WebSocket(protocol + "//" + location.host + "/ws");
+  socket.addEventListener("open", () => {
+    setStatus("Finding stranger");
+    send({ type: "join", gender, country, adult });
+  });
+  socket.addEventListener("message", (event) => onServer(JSON.parse(event.data)));
+  socket.addEventListener("close", () => {
+    matched = false;
+    setStatus("Disconnected");
+    $("strangerTitle").textContent = "Disconnected";
+    $("strangerMeta").textContent = "Refresh to start again.";
+  });
+  socket.addEventListener("error", () => {
+    $("chatError").textContent = "Connection failed. Refresh and try again.";
+  });
+}
+
+function onServer(data) {
+  if (data.type === "waiting") {
+    matched = false;
+    setStatus("Waiting");
+    $("strangerTitle").textContent = "Finding a stranger";
+    $("strangerMeta").textContent = "Waiting for the opposite gender to join.";
+    addMessage("Waiting for a stranger.", "system");
+  }
+  if (data.type === "matched") {
+    matched = true;
+    setStatus("Connected");
+    $("strangerTitle").textContent = "Stranger connected";
+    $("strangerMeta").textContent = "Country: " + data.strangerCountry;
+    messages.innerHTML = "";
+    addMessage("Connected. Say hello.", "system");
+    $("text").focus();
+  }
+  if (data.type === "message") addMessage(data.text, "theirs");
+  if (data.type === "typing") $("typing").textContent = data.typing ? "Stranger is typing." : "";
+  if (data.type === "stranger_left") {
+    matched = false;
+    $("typing").textContent = "";
+    addMessage("Stranger left. Finding a new stranger.", "system");
+  }
+  if (data.type === "reported") addMessage("Reported. Finding a new stranger.", "system");
+  if (data.type === "blocked" || data.type === "error") $("chatError").textContent = data.message;
+}
+
+$("start").addEventListener("click", start);
+$("skip").addEventListener("click", () => {
+  messages.innerHTML = "";
+  $("chatError").textContent = "";
+  send({ type: "skip" });
+});
+$("report").addEventListener("click", () => {
+  messages.innerHTML = "";
+  send({ type: "report" });
+});
+$("composer").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  if (!matched) {
+    $("chatError").textContent = "Wait for a stranger first.";
+    return;
+  }
+  if (hasLink(text)) {
+    $("chatError").textContent = "Links are not allowed here.";
+    return;
+  }
+  $("chatError").textContent = "";
+  addMessage(text, "mine");
+  send({ type: "message", text });
+  send({ type: "typing", typing: false });
+  $("text").value = "";
+});
+$("text").addEventListener("input", () => {
+  send({ type: "typing", typing: true });
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => send({ type: "typing", typing: false }), 900);
+});
+
+fillCountries();
