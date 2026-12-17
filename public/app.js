@@ -2,7 +2,6 @@ const $ = (id) => document.getElementById(id);
 const setup = $("setup");
 const chat = $("chat");
 const messages = $("messages");
-const statusEl = $("status");
 let socket = null;
 let matched = false;
 let typingTimer = null;
@@ -28,9 +27,8 @@ function fillCountries() {
   }
 }
 
-function setStatus(text) {
-  statusEl.textContent = text;
-}
+const FLAGS = {"Bangladesh":"🇧🇩","India":"🇮🇳","Pakistan":"🇵🇰","Nepal":"🇳🇵","Sri Lanka":"🇱🇰","Malaysia":"🇲🇾","Indonesia":"🇮🇩","Philippines":"🇵🇭","Thailand":"🇹🇭","Vietnam":"🇻🇳","Singapore":"🇸🇬","United States":"🇺🇸","United Kingdom":"🇬🇧","Canada":"🇨🇦","Australia":"🇦🇺","New Zealand":"🇳🇿","Germany":"🇩🇪","France":"🇫🇷","Italy":"🇮🇹","Spain":"🇪🇸","Netherlands":"🇳🇱","United Arab Emirates":"🇦🇪","Saudi Arabia":"🇸🇦","Qatar":"🇶🇦","Kuwait":"🇰🇼","Oman":"🇴🇲","Bahrain":"🇧🇭","Turkey":"🇹🇷","Türkiye":"🇹🇷","Egypt":"🇪🇬","Nigeria":"🇳🇬","Kenya":"🇰🇪","South Africa":"🇿🇦","Brazil":"🇧🇷","Mexico":"🇲🇽","Japan":"🇯🇵","South Korea":"🇰🇷","China":"🇨🇳"};
+function flagFor(country){return FLAGS[country] || "🌍";}
 
 function addMessage(text, kind) {
   const item = document.createElement("div");
@@ -59,17 +57,14 @@ function start() {
   $("setupError").textContent = "";
   setup.classList.add("hidden");
   chat.classList.remove("hidden");
-  setStatus("Connecting");
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(protocol + "//" + location.host + "/ws");
   socket.addEventListener("open", () => {
-    setStatus("Finding stranger");
     send({ type: "join", gender, country, adult });
   });
   socket.addEventListener("message", (event) => onServer(JSON.parse(event.data)));
   socket.addEventListener("close", () => {
     matched = false;
-    setStatus("Disconnected");
     $("strangerTitle").textContent = "Disconnected";
     $("strangerMeta").textContent = "Refresh to start again.";
   });
@@ -81,22 +76,21 @@ function start() {
 function onServer(data) {
   if (data.type === "waiting") {
     matched = false;
-    setStatus("Waiting");
     $("strangerTitle").textContent = "Finding a stranger";
-    $("strangerMeta").textContent = "Waiting for the opposite gender to join.";
+    $("strangerMeta").textContent = "Waiting for opposite gender";
     addMessage("Waiting for a stranger.", "system");
   }
   if (data.type === "matched") {
     matched = true;
-    setStatus("Connected");
     $("strangerTitle").textContent = "Stranger connected";
-    $("strangerMeta").textContent = "Country: " + data.strangerCountry;
+    $("strangerMeta").textContent = flagFor(data.strangerCountry) + " From " + data.strangerCountry;
     messages.innerHTML = "";
-    addMessage("Connected. Say hello.", "system");
+    addMessage("Connected to a stranger " + flagFor(data.strangerCountry), "system");
     $("text").focus();
   }
+  if (data.type === "online") $("onlineCount").textContent = Number(data.count || 0).toLocaleString("en-GB");
   if (data.type === "message") addMessage(data.text, "theirs");
-  if (data.type === "typing") $("typing").textContent = data.typing ? "Stranger is typing." : "";
+  if (data.type === "typing") $("typing").textContent = data.typing ? "● ● ●  Stranger is typing" : ""; if(data.typing) $("strangerTitle").textContent = "Stranger is typing..."; else if(matched) $("strangerTitle").textContent = "Stranger connected";
   if (data.type === "stranger_left") {
     matched = false;
     $("typing").textContent = "";

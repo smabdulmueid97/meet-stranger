@@ -9,15 +9,10 @@
 </head>
 <body>
 <main class="shell">
-  <header>
-    <div>
-      <h1>Meet Stranger</h1>
-      <p>Text chat only. Refresh clears everything.</p>
-    </div>
-    <span id="status" class="status">Not started</span>
-  </header>
-
-  <section id="setup" class="panel">
+  <section id="setup" class="setup">
+    <div class="logo" aria-hidden="true"><span></span><span></span></div>
+    <h1>Meet Stranger</h1>
+    <p class="muted">Text chat only. Refresh clears everything.</p>
     <h2>Before you start</h2>
     <p class="muted">Add 2 things. Your gender and your country. You auto match with the opposite gender.</p>
     <label>
@@ -46,22 +41,24 @@
     </ul>
   </section>
 
-  <section id="chat" class="panel hidden" aria-live="polite">
-    <div class="chatbar">
-      <div>
+  <section id="chat" class="chat hidden" aria-live="polite">
+    <header class="topbar">
+      <div class="logo small" aria-hidden="true"><span></span><span></span></div>
+      <div class="who">
         <strong id="strangerTitle">Finding a stranger</strong>
-        <p id="strangerMeta" class="muted">Please wait.</p>
+        <div class="meta">
+          <span id="strangerMeta" class="pill">Please wait</span>
+          <span class="online"><i></i><b id="onlineCount">0</b> online</span>
+        </div>
       </div>
-      <div class="actions">
-        <button id="report" type="button">Report</button>
-        <button id="skip" class="primary" type="button">Skip</button>
-      </div>
-    </div>
+      <button id="report" class="ghost" type="button" title="Report and leave">Report</button>
+    </header>
     <div id="messages" class="messages"></div>
     <p id="typing" class="typing"></p>
     <form id="composer">
-      <input id="text" autocomplete="off" maxlength="500" placeholder="Type a message. Links are blocked.">
-      <button class="primary" type="submit">Send</button>
+      <button id="skip" class="next" type="button">Next</button>
+      <input id="text" autocomplete="off" maxlength="500" placeholder="Type a message">
+      <button class="send" type="submit" aria-label="Send">&#10148;</button>
     </form>
     <p id="chatError" class="error" role="alert"></p>
   </section>
