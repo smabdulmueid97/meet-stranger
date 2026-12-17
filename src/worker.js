@@ -29,6 +29,7 @@ export class Matchmaker {
       country: null,
       partnerId: null,
       joined: false,
+      blocked: new Set(),
     };
     this.people.set(person.id, person);
     server.addEventListener("message", (event) => this.onMessage(person, event.data));
@@ -52,6 +53,7 @@ export class Matchmaker {
     if (data.type === "active") return this.relayActive(person, Boolean(data.active));
     if (data.type === "skip") return this.skip(person);
     if (data.type === "report") return this.report(person);
+    if (data.type === "game") return this.relayGame(person, data.game);
   }
 
   join(person, data) {
@@ -71,7 +73,8 @@ export class Matchmaker {
   queue(person) {
     this.removeWaiting(person.id);
     person.partnerId = null;
-    const match = pickMatch(this.waiting, person);
+    const eligible = this.waiting.filter((item) => !person.blocked.has(item.id) && !item.blocked.has(person.id));
+    const match = pickMatch(eligible, person);
     if (!match) {
       this.waiting.push(person);
       send(person.socket, { type: "waiting" });
@@ -125,8 +128,20 @@ export class Matchmaker {
     this.queue(person);
   }
 
+  relayGame(person, game) {
+    const partner = this.people.get(person.partnerId);
+    if (!partner || !game || typeof game !== "object") return;
+    const allowed = ["rps", "wyr_new", "wyr_vote", "ttt_start", "ttt_move"];
+    if (!allowed.includes(game.kind)) return;
+    send(partner.socket, { type: "game", game });
+  }
+
   report(person) {
     const partner = this.people.get(person.partnerId);
+    if (partner) {
+      person.blocked.add(partner.id);
+      partner.blocked.add(person.id);
+    }
     person.partnerId = null;
     if (partner) {
       partner.partnerId = null;
